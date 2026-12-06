@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>SecureChat</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">🔒</span> SecureChat</div>
+    <nav id="user-nav" class="user-nav" hidden>
+      <span class="whoami">Connecté : <strong id="me-name"></strong> <span id="me-role" class="badge" hidden>admin</span></span>
+      <button id="btn-chat" class="ghost" type="button" hidden>Messages</button>
+      <button id="btn-admin" class="ghost" type="button" hidden>Administration</button>
+      <button id="btn-security" class="ghost" type="button">Sécurité</button>
+      <button id="btn-logout" type="button">Déconnexion</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===================== Authentification ===================== -->
+    <section id="view-auth" class="view auth" hidden>
+      <div class="card">
+        <div class="tabs" role="tablist">
+          <button id="tab-login" class="tab active" type="button" role="tab">Connexion</button>
+          <button id="tab-register" class="tab" type="button" role="tab">Inscription</button>
+        </div>
+
+        <form id="form-login" autocomplete="on" novalidate>
+          <label>Nom d'utilisateur
+            <input name="username" autocomplete="username" required maxlength="32" spellcheck="false" autocapitalize="none">
+          </label>
+          <label>Mot de passe
+            <input name="password" type="password" autocomplete="current-password" required maxlength="256">
+          </label>
+          <button type="submit" class="primary">Se connecter</button>
+        </form>
+
+        <form id="form-register" autocomplete="off" novalidate hidden>
+          <label>Nom d'utilisateur
+            <input name="username" autocomplete="username" required maxlength="32" spellcheck="false" autocapitalize="none" pattern="[a-zA-Z0-9_.\-]{3,32}">
+            <small>3 à 32 caractères : lettres, chiffres, « . », « _ », « - ».</small>
+          </label>
+          <label>Mot de passe
+            <input name="password" type="password" autocomplete="new-password" required maxlength="256">
+          </label>
+          <ul id="pwd-rules" class="rules"></ul>
+          <label>Confirmation
+            <input name="confirm" type="password" autocomplete="new-password" required maxlength="256">
+          </label>
+          <p class="hint">⚠ Votre mot de passe protège vos clés de chiffrement : il ne quitte jamais votre navigateur et ne peut pas être réinitialisé par le serveur.</p>
+          <button type="submit" class="primary">Créer mon compte</button>
+        </form>
+
+        <p id="auth-status" class="status" role="status" aria-live="polite"></p>
+      </div>
+      <p class="footnote">Chiffrement de bout en bout : ECDH P-256 · AES-256-GCM · ECDSA P-256</p>
+    </section>
+
+    <!-- ===================== Messagerie ===================== -->
+    <section id="view-chat" class="view chat" hidden>
+      <aside class="sidebar">
+        <form id="form-search" class="search" autocomplete="off">
+          <input id="search-input" placeholder="Rechercher un utilisateur…" maxlength="32" spellcheck="false" autocapitalize="none" aria-label="Rechercher un utilisateur">
+        </form>
+        <ul id="search-results" class="list" hidden></ul>
+        <h2 class="list-title">Conversations</h2>
+        <ul id="conversations" class="list"></ul>
+      </aside>
+
+      <section class="conversation">
+        <div id="conv-empty" class="empty">
+          <p>Sélectionnez une conversation ou recherchez un utilisateur pour commencer.</p>
+        </div>
+        <div id="conv" class="conv" hidden>
+          <header class="conv-header">
+            <div>
+              <h2 id="conv-peer"></h2>
+              <span id="conv-trust" class="trust"></span>
+            </div>
+            <button id="btn-fingerprint" class="ghost" type="button">Vérifier l'identité</button>
+          </header>
+          <div id="key-warning" class="banner danger" hidden>
+            <strong>Attention : la clé de cet utilisateur a changé.</strong>
+            Il peut s'agir d'une attaque de l'homme du milieu. L'envoi est bloqué tant que vous n'avez pas vérifié et accepté la nouvelle empreinte.
+          </div>
+          <ol id="messages" class="messages" aria-live="polite"></ol>
+          <form id="form-send" class="composer" autocomplete="off">
+            <textarea id="msg-input" rows="2" maxlength="4000" placeholder="Votre message (chiffré de bout en bout)…" aria-label="Message"></textarea>
+            <button type="submit" class="primary">Envoyer</button>
+          </form>
+        </div>
+      </section>
+    </section>
+
+    <!-- ===================== Administration ===================== -->
+    <section id="view-admin" class="view admin" hidden>
+      <div class="card wide">
+        <h2>Administration des comptes</h2>
+        <p class="hint">Grâce au chiffrement de bout en bout, l'administrateur gère les comptes mais ne peut pas lire les messages.</p>
+        <table>
+          <thead><tr><th>Utilisateur</th><th>Rôle</th><th>État</th><th>Inscription</th><th>Action</th></tr></thead>
+          <tbody id="admin-users"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Dialogue : sécurité ===================== -->
+  <dialog id="dlg-security">
+    <form method="dialog" class="dlg-close"><button aria-label="Fermer">✕</button></form>
+    <h2>Sécurité</h2>
+
+    <section>
+      <h3>Mon empreinte de clé</h3>
+      <code id="fp-me" class="fingerprint"></code>
+    </section>
+
+    <section id="fp-peer-section" hidden>
+      <h3>Empreinte de <span id="fp-peer-name"></span></h3>
+      <code id="fp-peer" class="fingerprint"></code>
+      <p class="hint">Comparez cette empreinte avec celle affichée chez votre correspondant (en personne, par téléphone…). Si elles sont identiques, personne (pas même le serveur) ne s'est interposé.</p>
+      <div id="fp-peer-old" hidden>
+        <p class="hint danger-text">Ancienne empreinte (épinglée) :</p>
+        <code id="fp-peer-pinned" class="fingerprint"></code>
+      </div>
+      <button id="btn-verify-peer" type="button" class="primary">J'ai vérifié : marquer comme vérifié</button>
+      <button id="btn-accept-key" type="button" class="danger" hidden>Accepter la nouvelle clé</button>
+    </section>
+
+    <section>
+      <h3>Changer de mot de passe</h3>
+      <form id="form-password" autocomplete="off" novalidate>
+        <input name="current" type="password" placeholder="Mot de passe actuel" autocomplete="current-password" maxlength="256">
+        <input name="password" type="password" placeholder="Nouveau mot de passe" autocomplete="new-password" maxlength="256">
+        <input name="confirm" type="password" placeholder="Confirmation" autocomplete="new-password" maxlength="256">
+        <button type="submit">Changer le mot de passe</button>
+        <p id="pwd-status" class="status" role="status"></p>
+      </form>
+    </section>
+
+    <section>
+      <h3>Vérifier une preuve de message (non-répudiation)</h3>
+      <form id="form-proof" novalidate>
+        <textarea name="proof" rows="4" placeholder='Collez ici une preuve JSON exportée : {"payload": …, "sig": …, "signPub": …}' spellcheck="false"></textarea>
+        <button type="submit">Vérifier la signature</button>
+        <p id="proof-status" class="status" role="status"></p>
+      </form>
+    </section>
+  </dialog>
+
+  <!-- ===================== Dialogue : preuve ===================== -->
+  <dialog id="dlg-proof">
+    <form method="dialog" class="dlg-close"><button aria-label="Fermer">✕</button></form>
+    <h2>Preuve cryptographique du message</h2>
+    <p class="hint">Ce message est signé avec la clé privée ECDSA de son auteur. Toute personne disposant de sa clé publique peut vérifier qu'il en est bien l'auteur et que le contenu n'a pas été modifié.</p>
+    <pre id="proof-json" class="proof"></pre>
+    <button id="btn-copy-proof" type="button">Copier</button>
+    <button id="btn-download-proof" type="button">Télécharger (.json)</button>
+  </dialog>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "securechat-server",
+  "version": "1.0.0",
+  "description": "Serveur de la messagerie web sécurisée (8INF138)",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "make-admin": "node --disable-warning=ExperimentalWarning scripts/make-admin.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "argon2": "^0.45.2",
+    "express": "^5.3.0",
+    "selfsigned": "^5.5.0",
+    "ws": "^8.23.1"
+  }
+}
